@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Paketler</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Animasyonlar */
+    .packs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    @media(max-width:1000px){.packs{grid-template-columns:1fr}}
+    .pack{
+      position:relative;
+      overflow:hidden;
+      transform:translateY(0);
+      transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    }
+    .pack:hover{transform:translateY(-6px)}
+    .pack::before{
+      content:"";
+      position:absolute;inset:-80px;
+      background:radial-gradient(circle at top, rgba(88,101,242,.35), transparent 60%);
+      transform:rotate(12deg);
+      opacity:.7;
+      pointer-events:none;
+    }
+    .packHeader{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .price{font-size:22px;font-weight:800}
+    .tag{
+      padding:6px 12px;border-radius:999px;
+      border:1px solid #2a2f63;color:var(--muted);
+      font-size:12px;background:rgba(11,13,20,.35)
+    }
+    .features{margin:14px 0 0;padding-left:18px;color:var(--text)}
+    .features li{margin:8px 0;color:var(--muted)}
+    .buyRow{display:flex;gap:10px;align-items:center;margin-top:16px}
+    .btn.full{flex:1}
+    .pulse{
+      animation:pulse .6s ease;
+    }
+    @keyframes pulse{
+      0%{transform:scale(1)}
+      40%{transform:scale(1.03)}
+      100%{transform:scale(1)}
+    }
+    .spinner{
+      width:16px;height:16px;border-radius:50%;
+      border:2px solid rgba(255,255,255,.25);
+      border-top-color:#fff;
+      display:inline-block;
+      animation:spin .8s linear infinite;
+      vertical-align:-3px;
+      margin-right:8px;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+
+<body data-page="yetkiler">
+<script>
+  const session = JSON.parse(localStorage.getItem("session") || "null");
+  if (!session) window.location.href = "login.html";
+</script>
+
+<div class="sidebar">
+  <div class="logo">DISCORD <span>BOOST</span></div>
+  <div class="menu">
+    <a href="dashboard.html" data-page="dashboard">🏠 Dashboard</a>
+    <a href="profil.html" data-page="profil">👤 Profil</a>
+    <a href="keydurumu.html" data-page="keydurumu">🔑 Key Durumu</a>
+    <a href="satis.html" data-page="satis">📊 Satış Bilgileri</a>
+    <a href="discordauth.html" data-page="discord">💬 Discord Bağlantısı</a>
+    <a href="settings.html" data-page="settings">⚙️ Ayarlar</a>
+    <a href="loglar.html" data-page="loglar">📁 Loglar</a>
+    <a href="yetkiler.html" data-page="yetkiler">💎 Paketler</a>
+    <a href="duyurular.html" data-page="duyurular">📢 Duyurular</a>
+    <a href="#" id="logoutLink">🚪 Çıkış</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h2>Paketler</h2>
+    <div class="small">VIP / GOLD / PREMIUM satın almak için Discord’a yönlendirilirsin.</div>
+    <hr />
+
+    <div class="packs" id="packs">
+      <!-- VIP -->
+      <div class="card pack" data-plan="VIP">
+        <div class="packHeader">
+          <div>
+            <h3>VIP</h3>
+            <div class="muted">Başlangıç paketi</div>
+          </div>
+          <div class="tag">Popüler</div>
+        </div>
+
+        <div style="height:8px"></div>
+        <div class="price">199 ₺</div>
+
+        <ul class="features">
+          <li>VIP rol</li>
+          <li>Öncelikli destek</li>
+          <li>Standart boost işlemleri</li>
+        </ul>
+
+        <div class="buyRow">
+          <button class="btn full" onclick="buyPlan('VIP',199,this)">Satın Al</button>
+        </div>
+      </div>
+
+      <!-- GOLD -->
+      <div class="card pack" data-plan="GOLD">
+        <div class="packHeader">
+          <div>
+            <h3>GOLD</h3>
+            <div class="muted">Orta seviye</div>
+          </div>
+          <div class="tag">En iyi fiyat</div>
+        </div>
+
+        <div style="height:8px"></div>
+        <div class="price">399 ₺</div>
+
+        <ul class="features">
+          <li>GOLD rol</li>
+          <li>Hızlı teslim</li>
+          <li>Öncelikli ticket</li>
+        </ul>
+
+        <div class="buyRow">
+          <button class="btn full" onclick="buyPlan('GOLD',399,this)">Satın Al</button>
+        </div>
+      </div>
+
+      <!-- PREMIUM -->
+      <div class="card pack" data-plan="PREMIUM">
+        <div class="packHeader">
+          <div>
+            <h3>PREMIUM</h3>
+            <div class="muted">En üst seviye</div>
+          </div>
+          <div class="tag">Önerilen</div>
+        </div>
+
+        <div style="height:8px"></div>
+        <div class="price">699 ₺</div>
+
+        <ul class="features">
+          <li>PREMIUM rol</li>
+          <li>En hızlı teslim</li>
+          <li>Özel destek hattı</li>
+        </ul>
+
+        <div class="buyRow">
+          <button class="btn full" onclick="buyPlan('PREMIUM',699,this)">Satın Al</button>
+        </div>
+      </div>
+    </div>
+
+    <hr />
+    <div class="small">Satın alma kaydın “Satış Bilgileri” sayfasına otomatik düşer.</div>
+  </div>
+</div>
+
+<script>
+  // active menu
+  const page = document.body.dataset.page;
+  document.querySelectorAll(".menu a[data-page]").forEach(a=>{
+    if(a.dataset.page === page) a.classList.add("active");
+  });
+
+  // logout
+  document.getElementById("logoutLink").addEventListener("click",(e)=>{
+    e.preventDefault();
+    localStorage.removeItem("session");
+    location.href="login.html";
+  });
+
+  // satın alma -> satış kaydı + discord yönlendirme
+  // 🔥 Discord linkini buradan değiştir:
+  const DISCORD_URL = "https://discord.com/"; // <-- burayı kendi invite linkinle değiştir
+
+  function addPurchase(title, price){
+  const session = JSON.parse(localStorage.getItem("session")||"null");
+  const purchases = JSON.parse(localStorage.getItem("purchases")||"[]");
+
+  purchases.push({
+    userId: session?.id || "-",
+    userName: session?.name || "-",
+    title,
+    price,
+    at: Date.now(),
+    status: "pending"
+  });
+
+  localStorage.setItem("purchases", JSON.stringify(purchases));
+  localStorage.setItem("__pulse__", String(Date.now()));
+}
+
+  window.buyPlan = function(plan, price, btn){
+    // kart pulse animasyon
+    const card = btn.closest(".pack");
+    card.classList.remove("pulse");
+    void card.offsetWidth; // reflow
+    card.classList.add("pulse");
+
+    // buton loading
+    const original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner"></span>Yönlendiriliyor...`;
+
+    // satış kaydı oluştur
+    addPurchase(plan, price);
+
+    // 900ms sonra Discord'a yönlendir
+    setTimeout(()=>{
+      // Discord'da mesaj hazır olsun diye query ekliyoruz (kopyalama kolay)
+      const session = JSON.parse(localStorage.getItem("session")||"null");
+      const msg = encodeURIComponent(`Satın alma talebi: ${plan} (${price}₺) | Kullanıcı: ${session?.name || "-"} | ID: ${session?.id || "-"}`);
+      window.location.href = DISCORD_URL + "?purchase=" + msg;
+    }, 900);
+
+    // güvenlik: yönlendirme engellenirse geri toparla
+    setTimeout(()=>{
+      btn.disabled = false;
+      btn.innerHTML = original;
+    }, 3000);
+  }
+</script>
+</body>
+</html>

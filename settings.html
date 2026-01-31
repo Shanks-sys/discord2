@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ayarlar</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body data-page="settings">
+<script>
+  const session = JSON.parse(localStorage.getItem("session") || "null");
+  if (!session) window.location.href = "login.html";
+</script>
+
+<div class="sidebar">
+  <div class="logo">DISCORD <span>BOOST</span></div>
+  <div class="menu">
+    <a href="dashboard.html" data-page="dashboard">🏠 Dashboard</a>
+    <a href="profil.html" data-page="profil">👤 Profil</a>
+    <a href="keydurumu.html" data-page="keydurumu">🔑 Key Durumu</a>
+    <a href="satis.html" data-page="satis">📊 Satış Bilgileri</a>
+    <a href="discordauth.html" data-page="discord">💬 Discord Bağlantısı</a>
+    <a href="settings.html" data-page="settings">⚙️ Ayarlar</a>
+    <a href="loglar.html" data-page="loglar">📁 Loglar</a>
+    <a href="yetkiler.html" data-page="yetkiler">🛡️ Yetkiler</a>
+    <a href="duyurular.html" data-page="duyurular">📢 Duyurular</a>
+    <a href="#" id="logoutLink">🚪 Çıkış</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h2>Ayarlar</h2>
+    <div class="small">Kullanıcı adı ve şifre değiştir</div>
+    <hr />
+
+    <div class="grid">
+      <div class="card">
+        <h3>Kullanıcı Adı Değiştir</h3>
+        <label class="small">Mevcut kullanıcı adı</label>
+        <input id="currentUser" disabled />
+
+        <label class="small">Yeni kullanıcı adı</label>
+        <input id="newUser" placeholder="Yeni kullanıcı adı" />
+
+        <button class="btn" id="saveUserBtn">Kullanıcı Adını Güncelle</button>
+        <div class="small" id="userMsg"></div>
+      </div>
+
+      <div class="card">
+        <h3>Şifre Değiştir</h3>
+        <label class="small">Eski şifre</label>
+        <input id="oldPass" type="password" placeholder="Eski şifre" />
+
+        <label class="small">Yeni şifre</label>
+        <input id="newPass" type="password" placeholder="Yeni şifre" />
+
+        <label class="small">Yeni şifre (tekrar)</label>
+        <input id="newPass2" type="password" placeholder="Yeni şifre tekrar" />
+
+        <button class="btn" id="savePassBtn">Şifreyi Güncelle</button>
+        <div class="small" id="passMsg"></div>
+      </div>
+    </div>
+
+    <hr />
+    <div class="small">Not: Bu sistem demo (localStorage). Gerçekte backend ile yapılır.</div>
+  </div>
+</div>
+
+<script>
+  // active menu
+  const page = document.body.dataset.page;
+  document.querySelectorAll(".menu a[data-page]").forEach(a=>{
+    if(a.dataset.page === page) a.classList.add("active");
+  });
+
+  // logout
+  document.getElementById("logoutLink").addEventListener("click",(e)=>{
+    e.preventDefault();
+    localStorage.removeItem("session");
+    window.location.href="login.html";
+  });
+
+  // load user/session
+  const userMsg = document.getElementById("userMsg");
+  const passMsg = document.getElementById("passMsg");
+
+  const u = JSON.parse(localStorage.getItem("user") || "null");      // {name,id,pass}
+  const s = JSON.parse(localStorage.getItem("session") || "null");  // {name,id,key,loginAt}
+
+  if (!u || !s) {
+    // bir şey tersse güvenli şekilde çık
+    localStorage.removeItem("session");
+    window.location.href = "login.html";
+  }
+
+  currentUser.value = u.name;
+
+  // Kullanıcı adı güncelle
+  document.getElementById("saveUserBtn").addEventListener("click", ()=>{
+    const newName = document.getElementById("newUser").value.trim();
+    if(!newName) {
+      userMsg.textContent = "Yeni kullanıcı adı boş olamaz.";
+      return;
+    }
+
+    // kayıtlı user güncelle
+    u.name = newName;
+    localStorage.setItem("user", JSON.stringify(u));
+
+    // session da güncelle (dashboard/profil doğru görsün)
+    s.name = newName;
+    localStorage.setItem("session", JSON.stringify(s));
+
+    currentUser.value = newName;
+    document.getElementById("newUser").value = "";
+
+    userMsg.textContent = "Kullanıcı adı güncellendi ✅";
+    setTimeout(()=>userMsg.textContent="", 1500);
+  });
+
+  // Şifre güncelle (eski şifre kontrol + tekrar kontrol)
+  document.getElementById("savePassBtn").addEventListener("click", ()=>{
+    const oldP = document.getElementById("oldPass").value;
+    const newP = document.getElementById("newPass").value;
+    const newP2 = document.getElementById("newPass2").value;
+
+    if(!oldP || !newP || !newP2) {
+      passMsg.textContent = "Tüm alanları doldur.";
+      return;
+    }
+    if(oldP !== u.pass) {
+      passMsg.textContent = "Eski şifre yanlış.";
+      return;
+    }
+    if(newP.length < 4) {
+      passMsg.textContent = "Yeni şifre en az 4 karakter olsun.";
+      return;
+    }
+    if(newP !== newP2) {
+      passMsg.textContent = "Yeni şifreler eşleşmiyor.";
+      return;
+    }
+
+    // ✅ kayıt olduğu şifreyi otomatik güncelle
+    u.pass = newP;
+    localStorage.setItem("user", JSON.stringify(u));
+
+    // session'ı da tutarlı bırak (şifreyi session’a yazmıyoruz, gerek yok)
+    localStorage.setItem("session", JSON.stringify(s));
+
+    document.getElementById("oldPass").value = "";
+    document.getElementById("newPass").value = "";
+    document.getElementById("newPass2").value = "";
+
+    passMsg.textContent = "Şifre güncellendi ✅";
+    setTimeout(()=>passMsg.textContent="", 1500);
+  });
+
+   const LOG_KEY="audit_logs";
+  window.addLog = window.addLog || function(type, message){
+    const s = JSON.parse(localStorage.getItem("session")||"null");
+    const u = JSON.parse(localStorage.getItem("user")||"null");
+    const who = (s?.name || u?.name || "-");
+    const uid = (s?.id || u?.id || "-");
+
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY)||"[]");
+    logs.push({ at:Date.now(), type, message, user:who, userId:uid });
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(-200)));
+  };
+</script>
+</body>
+</html>

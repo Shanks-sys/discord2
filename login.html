@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Panel Giriş • Discord Boost</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+  --bg:#0b0d14;--card:#14172a;--primary:#5865F2;--text:#e8e9f0;--muted:#9aa0b3;
+}
+*{box-sizing:border-box;font-family:Inter,Segoe UI,Arial}
+body{
+  margin:0;min-height:100vh;
+  background:radial-gradient(circle at top,#1b1f3a,#0b0d14 60%);
+  display:flex;align-items:center;justify-content:center;color:var(--text)
+}
+.container{
+  width:420px;background:linear-gradient(180deg,#1a1e3b,#12152a);
+  border:1px solid #24285a;border-radius:20px;padding:35px;
+  box-shadow:0 0 60px rgba(0,0,0,.6)
+}
+.logo{text-align:center;font-size:22px;font-weight:700;margin-bottom:10px}
+.logo span{color:var(--primary)}
+.tabs{display:flex;margin:25px 0}
+.tabs button{
+  flex:1;padding:12px;border:none;cursor:pointer;
+  background:#0f1230;color:var(--muted);font-weight:600
+}
+.tabs button.active{background:var(--primary);color:#fff}
+.form{display:none;animation:fade .4s}
+.form.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1}}
+input{
+  width:100%;padding:14px;margin-bottom:14px;
+  border-radius:12px;border:1px solid #2a2f63;
+  background:#0b0d22;color:#fff
+}
+.btn{
+  width:100%;padding:14px;border:none;border-radius:12px;
+  background:var(--primary);color:#fff;font-weight:700;
+  cursor:pointer;box-shadow:0 0 25px rgba(88,101,242,.5)
+}
+.btn:hover{opacity:.9}
+.small{text-align:center;font-size:13px;color:var(--muted);margin-top:15px}
+.loader{display:none;text-align:center;margin-top:15px;color:var(--primary)}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="logo">DISCORD <span>BOOST</span> PANEL</div>
+
+  <div class="tabs">
+    <button id="loginTab" class="active" onclick="switchTab('login')">Giriş</button>
+    <button id="registerTab" onclick="switchTab('register')">Kayıt Ol</button>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="login" class="form active">
+    <input id="loginUser" placeholder="Discord Kullanıcı Adı" />
+    <input id="loginPass" type="password" placeholder="Şifre" />
+    <button class="btn" onclick="login()">Panele Giriş</button>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="register" class="form">
+    <input id="regName" placeholder="Discord Kullanıcı Adı" />
+    <input id="regId" placeholder="Discord ID" />
+    <input id="regPass" type="password" placeholder="Şifre" />
+    <input id="regKey" placeholder="Admin Key" />
+    <button class="btn" onclick="register()">Kayıt Ol</button>
+  </div>
+
+  <div class="loader" id="loader">[ sistem doğrulanıyor... ]</div>
+  <div class="small">Yetkisiz erişimler loglanır</div>
+</div>
+
+<script>
+function switchTab(tab){
+  document.querySelectorAll('.form').forEach(f=>f.classList.remove('active'))
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'))
+  document.getElementById(tab).classList.add('active')
+  document.getElementById(tab+'Tab').classList.add('active')
+}
+
+function fakeLoader(cb){
+  loader.style.display='block'
+  setTimeout(()=>{loader.style.display='none';cb()},1200)
+}
+
+function normalizeKey(k){ return (k||"").trim().toUpperCase(); }
+
+function register(){
+  const name = regName.value.trim();
+  const id   = regId.value.trim();
+  const pass = regPass.value;
+  const key  = normalizeKey(regKey.value);
+
+  if(!name || !id || !pass || !key) return alert('Tüm alanlar zorunlu');
+
+  const keys = JSON.parse(localStorage.getItem('admin_keys') || '[]');
+  const now = Date.now();
+
+  const idx = keys.findIndex(k => k.active && (k.key || "").toUpperCase() === key);
+  if(idx === -1) return alert('Geçersiz / pasif admin key');
+
+  const k = keys[idx];
+
+  // süre doldu mu?
+  if (k.expiresAt && now > k.expiresAt) return alert('Key süresi dolmuş');
+
+  // tek kullanımlık ve kullanılmış mı?
+  if (k.type === "single" && k.used) return alert('Bu key daha önce kullanılmış');
+
+  // key kullanımını işaretle
+  if (k.type === "single") k.used = true;
+  k.usedCount = (k.usedCount || 0) + 1;
+  k.lastUsedAt = now;
+
+  keys[idx] = k;
+  localStorage.setItem('admin_keys', JSON.stringify(keys));
+
+  fakeLoader(()=>{
+    // kullanıcı kaydı
+    localStorage.setItem('user', JSON.stringify({name,id,pass}));
+
+    // oturum aç
+    localStorage.setItem('session', JSON.stringify({
+      name, id, key: k.key, loginAt: now
+    }));
+
+    window.location='dashboard.html';
+  });
+}
+
+
+function login(){
+  const u = JSON.parse(localStorage.getItem('user') || 'null');
+  if(!u) return alert('Kayıt bulunamadı');
+
+  if(loginUser.value.trim() !== u.name || loginPass.value !== u.pass)
+    return alert('Hatalı bilgiler');
+
+  fakeLoader(()=>{
+    localStorage.setItem('session', JSON.stringify({
+      name: u.name, id: u.id, loginAt: Date.now()
+    }));
+    window.location='dashboard.html';
+  });
+}
+
+</script>
+</body>
+</html>

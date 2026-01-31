@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Duyurular</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body data-page="duyurular">
+<script>
+  const session = JSON.parse(localStorage.getItem("session") || "null");
+  if (!session) window.location.href = "login.html";
+</script>
+
+<div class="sidebar">
+  <div class="logo">DISCORD <span>BOOST</span></div>
+  <div class="menu">
+    <a href="dashboard.html" data-page="dashboard">🏠 Dashboard</a>
+    <a href="profil.html" data-page="profil">👤 Profil</a>
+    <a href="keydurumu.html" data-page="keydurumu">🔑 Key Durumu</a>
+    <a href="satis.html" data-page="satis">📊 Satış Bilgileri</a>
+    <a href="discordauth.html" data-page="discord">💬 Discord Bağlantısı</a>
+    <a href="settings.html" data-page="settings">⚙️ Ayarlar</a>
+    <a href="loglar.html" data-page="loglar">📁 Loglar</a>
+    <a href="yetkiler.html" data-page="yetkiler">🛡️ Yetkiler</a>
+    <a href="duyurular.html" data-page="duyurular">📢 Duyurular</a>
+    <a href="#" id="logoutLink">🚪 Çıkış</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h2>Duyurular</h2>
+    <div class="small">Admin tarafından yayınlanan duyurular burada görünür.</div>
+    <hr />
+
+    <!-- DUYURU LİSTESİ -->
+    <div id="annList"></div>
+
+    <div class="small" style="margin-top:10px">
+      Bu sayfa canlı güncellenir.
+    </div>
+  </div>
+</div>
+
+<script>
+  /* active menu */
+  const page = document.body.dataset.page;
+  document.querySelectorAll(".menu a[data-page]").forEach(a=>{
+    if(a.dataset.page === page) a.classList.add("active");
+  });
+
+  /* logout */
+  document.getElementById("logoutLink").addEventListener("click",(e)=>{
+    e.preventDefault();
+    localStorage.removeItem("session");
+    location.href="login.html";
+  });
+
+  /* duyurular localStorage key */
+  const ANN_KEY = "ann_demo";
+  const list = document.getElementById("annList");
+
+  function loadAnn(){
+    return JSON.parse(localStorage.getItem(ANN_KEY) || "[]");
+  }
+
+  function render(){
+    const arr = loadAnn().sort((a,b)=>b.at-a.at);
+
+    if(!arr.length){
+      list.innerHTML = `<div class="small">Henüz duyuru yok.</div>`;
+      return;
+    }
+
+    list.innerHTML = arr.map(x=>`
+      <div class="card">
+        <h3>${x.title}</h3>
+        <div class="small">${new Date(x.at).toLocaleString("tr-TR")}</div>
+        <hr />
+        <div>${x.body.replaceAll("\n","<br>")}</div>
+      </div>
+    `).join("");
+  }
+
+  /* ilk yükleme */
+  render();
+
+  /* admin panelden duyuru eklenince anında güncelle */
+  window.addEventListener("storage", (e)=>{
+    if(e.key === ANN_KEY || e.key === "__pulse__"){
+      render();
+    }
+  });
+
+  /* aynı sekmede bile canlı olsun */
+  setInterval(render, 1000);
+
+
+  // diğer sekmeden güncelleme gelirse anında yenile
+window.addEventListener("storage", (e)=>{
+  if (["ann_demo", "__pulse__"].includes(e.key)) render();
+});
+
+// aynı sekmede de güncellensin diye 1sn fallback
+setInterval(render, 1000);
+</script>
+</body>
+</html>

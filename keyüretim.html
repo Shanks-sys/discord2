@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Panel</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body{display:flex}
+    .sidebar{width:260px}
+    .menu a{cursor:pointer}
+    .hidden{display:none}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .row > *{flex:1;min-width:220px}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid #2a2f63;color:var(--muted);font-size:12px}
+  </style>
+</head>
+
+<body data-page="admin">
+<script>
+  const session = JSON.parse(localStorage.getItem("session") || "null");
+  if (!session) window.location.href = "login.html";
+
+  // Demo admin kontrolü: role_demo = "admin" olmalı
+  const role = localStorage.getItem("role_demo") || "user";
+  if (role !== "admin") { alert("Admin yetkisi yok."); window.location.href="dashboard.html"; }
+</script>
+
+<div class="sidebar">
+  <div class="logo">ADMIN <span>PANEL</span></div>
+  <div class="menu">
+    <a data-tab="keys" class="active">🔑 Key Yönetimi</a>
+    <a data-tab="orders">🧾 Siparişler</a>
+    <a data-tab="ann">📢 Duyurular</a>
+    <a data-tab="users">👤 Kullanıcılar</a>
+    <a data-tab="logs">📁 Loglar</a>
+    <a href="#" id="logoutLink">🚪 Çıkış</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- KEYS -->
+  <div id="tab-keys" class="card">
+    <h2>Key Yönetimi</h2>
+    <div class="small">Key üret / sil • Sitede otomatik güncellenir</div>
+    <hr />
+
+    <div class="card">
+      <h3>Key Oluştur</h3>
+      <div class="row">
+        <input id="keyName" placeholder="Key açıklaması (örn: VIP 30 Gün)" />
+        <select id="keyType">
+          <option value="single">Tek Kullanımlık</option>
+          <option value="multi">Çok Kullanımlık</option>
+        </select>
+        <input id="keyDays" type="number" placeholder="Geçerlilik (gün) (0=süresiz)" />
+      </div>
+      <button class="btn" id="genKeyBtn">Key Üret</button>
+      <div class="small" id="lastKey"></div>
+    </div>
+
+    <div class="card">
+      <h3>Keyler</h3>
+      <table class="table">
+        <thead><tr><th>Key</th><th>Tip</th><th>Gün</th><th>Durum</th><th></th></tr></thead>
+        <tbody id="keyList"></tbody>
+      </table>
+      <div class="small">localStorage demo. Farklı cihazlar için backend gerekir.</div>
+    </div>
+  </div>
+
+  <!-- ORDERS -->
+  <div id="tab-orders" class="card hidden">
+    <h2>Siparişler</h2>
+    <div class="small">Kullanıcı “Satın Al” yapınca burada görünür. Onay/Reddet ile durum güncellenir.</div>
+    <hr />
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Tarih</th>
+          <th>Kullanıcı</th>
+          <th>Ürün</th>
+          <th>Tutar</th>
+          <th>Durum</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="orderList"></tbody>
+    </table>
+
+    <div class="small">Onaylayınca kullanıcı “Satış Bilgileri” sayfasında canlı değişir.</div>
+  </div>
+
+  <!-- ANNOUNCEMENTS -->
+  <div id="tab-ann" class="card hidden">
+    <h2>Duyurular</h2>
+    <div class="small">Ekle / sil • Duyurular sayfasında canlı görünür</div>
+    <hr />
+
+    <div class="card">
+      <h3>Duyuru Ekle</h3>
+      <input id="aTitle" placeholder="Başlık" />
+      <textarea id="aBody" rows="4" placeholder="Duyuru metni"></textarea>
+      <button class="btn" id="addAnn">Yayınla</button>
+    </div>
+
+    <div class="card">
+      <h3>Yayınlananlar</h3>
+      <table class="table">
+        <thead><tr><th>Tarih</th><th>Başlık</th><th></th></tr></thead>
+        <tbody id="annList"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div id="tab-users" class="card hidden">
+    <h2>Kullanıcılar</h2>
+    <div class="small">Şimdilik tek kullanıcı (localStorage.user). İstersen çoklu kullanıcıya çeviririz.</div>
+    <hr />
+    <table class="table">
+      <thead><tr><th>Kullanıcı</th><th>ID</th><th>Key</th><th>Rol</th></tr></thead>
+      <tbody id="userTable"></tbody>
+    </table>
+  </div>
+
+  <!-- LOGS -->
+  <div id="tab-logs" class="card hidden">
+    <h2>Loglar</h2>
+    <div class="small">Giriş/Çıkış/Değişiklik logları</div>
+    <hr />
+    <a class="btn" href="loglar.html" style="display:inline-block;text-decoration:none;">Loglar Sayfasına Git</a>
+  </div>
+
+</div>
+
+<script>
+/* ----------------- LOG ----------------- */
+const LOG_KEY="audit_logs";
+window.addLog = window.addLog || function(type, message){
+  const s = JSON.parse(localStorage.getItem("session")||"null");
+  const u = JSON.parse(localStorage.getItem("user")||"null");
+  const who = (s?.name || u?.name || "-");
+  const uid = (s?.id || u?.id || "-");
+  const logs = JSON.parse(localStorage.getItem(LOG_KEY)||"[]");
+  logs.push({ at:Date.now(), type, message, user:who, userId:uid });
+  localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(-200)));
+};
+
+/* ----------------- CANLI PULSE ----------------- */
+function pulse(){ localStorage.setItem("__pulse__", String(Date.now())); }
+
+/* ----------------- TAB MENU ----------------- */
+document.querySelectorAll(".menu a[data-tab]").forEach(a=>{
+  a.addEventListener("click", ()=>{
+    document.querySelectorAll(".menu a[data-tab]").forEach(x=>x.classList.remove("active"));
+    a.classList.add("active");
+    document.querySelectorAll("[id^='tab-']").forEach(t=>t.classList.add("hidden"));
+    document.getElementById("tab-"+a.dataset.tab).classList.remove("hidden");
+  });
+});
+
+/* ----------------- LOGOUT ----------------- */
+document.getElementById("logoutLink").addEventListener("click",(e)=>{
+  e.preventDefault();
+  addLog("logout", "Admin panelden çıkış yapıldı");
+  localStorage.removeItem("session");
+  location.href="login.html";
+});
+
+/* ----------------- KEYS ----------------- */
+function loadKeys(){ return JSON.parse(localStorage.getItem("admin_keys")||"[]"); }
+function saveKeys(keys){ localStorage.setItem("admin_keys", JSON.stringify(keys)); pulse(); }
+
+function randKey(){ return "DB-" + Math.random().toString(36).slice(2,12).toUpperCase(); }
+
+function renderKeys(){
+  const list=document.getElementById("keyList");
+  list.innerHTML="";
+  const keys=loadKeys().sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(!keys.length){ list.innerHTML = `<tr><td colspan="5">Key yok.</td></tr>`; return; }
+
+  keys.forEach((k,i)=>{
+    const now=Date.now();
+    const expired = k.expiresAt && now > k.expiresAt;
+    const status = expired ? "SÜRESİ DOLMUŞ" : (k.active ? (k.used ? "KULLANILDI" : "AKTİF") : "PASİF");
+    const tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${k.key}</td>
+      <td>${k.type}</td>
+      <td>${k.days ?? 0}</td>
+      <td>${status}</td>
+      <td><button class="btn danger" data-del="${i}">Sil</button></td>
+    `;
+    list.appendChild(tr);
+  });
+
+  list.querySelectorAll("button[data-del]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const idx=Number(btn.dataset.del);
+      const keys=loadKeys();
+      const deleted = keys[idx];
+      keys.splice(idx,1);
+      saveKeys(keys);
+      addLog("admin_key_delete", `Key silindi: ${deleted?.key || "-"}`);
+      renderKeys();
+    });
+  });
+}
+
+document.getElementById("genKeyBtn").addEventListener("click", ()=>{
+  const name = (document.getElementById("keyName").value || "GENEL").trim();
+  const type = document.getElementById("keyType").value;
+  const days = Number(document.getElementById("keyDays").value || 0);
+
+  const now = Date.now();
+  const expiresAt = days > 0 ? now + days*24*60*60*1000 : null;
+
+  const keys=loadKeys();
+  let key;
+  do { key = randKey(); } while(keys.some(x=>x.key===key));
+
+  const obj = { key, name, type, days, active:true, createdAt:now, expiresAt, used:false, usedCount:0 };
+  keys.push(obj);
+  saveKeys(keys);
+
+  document.getElementById("lastKey").textContent = "Son üretilen: " + key;
+  addLog("admin_key_create", `Key üretildi: ${key} (${type}, ${days} gün)`);
+  renderKeys();
+});
+
+/* ----------------- ORDERS ----------------- */
+const ORD_KEY = "purchases";
+function loadOrders(){ return JSON.parse(localStorage.getItem(ORD_KEY)||"[]"); }
+function saveOrders(arr){ localStorage.setItem(ORD_KEY, JSON.stringify(arr)); pulse(); }
+
+function renderOrders(){
+  const tb = document.getElementById("orderList");
+  if(!tb) return;
+
+  const orders = loadOrders().sort((a,b)=>b.at-a.at);
+  if(!orders.length){ tb.innerHTML = `<tr><td colspan="6">Sipariş yok.</td></tr>`; return; }
+
+  tb.innerHTML = orders.map((o,i)=>{
+    const dt = new Date(o.at).toLocaleString("tr-TR");
+    const user = `${o.userName || "-"} <span class="small">(${o.userId||"-"})</span>`;
+    const status = o.status || "pending";
+
+    let statusPill = `<span class="pill">${status}</span>`;
+    if(status==="paid") statusPill = `<span class="pill">paid ✅</span>`;
+    if(status==="cancelled") statusPill = `<span class="pill">cancelled ❌</span>`;
+
+    const actions = status === "pending"
+      ? `<button class="btn" data-ok="${i}">Onayla</button>
+         <button class="btn danger" data-no="${i}">Reddet</button>`
+      : `<span class="small">-</span>`;
+
+    return `
+      <tr>
+        <td>${dt}</td>
+        <td>${user}</td>
+        <td>${o.title}</td>
+        <td>${Number(o.price).toFixed(2)} ₺</td>
+        <td>${statusPill}</td>
+        <td>${actions}</td>
+      </tr>
+    `;
+  }).join("");
+
+  tb.querySelectorAll("button[data-ok]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const idx = Number(btn.dataset.ok);
+      const orders = loadOrders();
+      orders[idx].status = "paid";
+      orders[idx].updatedAt = Date.now();
+      saveOrders(orders);
+      addLog("order_paid", `Sipariş onaylandı: ${orders[idx].title} (${orders[idx].userId})`);
+      renderOrders();
+    });
+  });
+
+  tb.querySelectorAll("button[data-no]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const idx = Number(btn.dataset.no);
+      const orders = loadOrders();
+      orders[idx].status = "cancelled";
+      orders[idx].updatedAt = Date.now();
+      saveOrders(orders);
+      addLog("order_cancel", `Sipariş reddedildi: ${orders[idx].title} (${orders[idx].userId})`);
+      renderOrders();
+    });
+  });
+}
+
+/* ----------------- ANNOUNCEMENTS ----------------- */
+const ANN_KEY="ann_demo";
+function loadAnn(){ return JSON.parse(localStorage.getItem(ANN_KEY)||"[]"); }
+function saveAnn(arr){ localStorage.setItem(ANN_KEY, JSON.stringify(arr.slice(-200))); pulse(); }
+
+function renderAnn(){
+  const tb=document.getElementById("annList");
+  const arr=loadAnn().sort((a,b)=>b.at-a.at);
+  if(!arr.length){ tb.innerHTML=`<tr><td colspan="3">Duyuru yok.</td></tr>`; return; }
+
+  tb.innerHTML = arr.map((a,i)=>`
+    <tr>
+      <td>${new Date(a.at).toLocaleString("tr-TR")}</td>
+      <td>${a.title}</td>
+      <td><button class="btn danger" data-delann="${i}">Sil</button></td>
+    </tr>
+  `).join("");
+
+  tb.querySelectorAll("button[data-delann]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const i=Number(btn.dataset.delann);
+      const arr=loadAnn();
+      const del = arr[i];
+      arr.splice(i,1);
+      saveAnn(arr);
+      addLog("admin_ann_delete", `Duyuru silindi: ${del?.title || "-"}`);
+      renderAnn();
+    });
+  });
+}
+
+document.getElementById("addAnn").addEventListener("click", ()=>{
+  const title=(document.getElementById("aTitle").value||"").trim();
+  const body=(document.getElementById("aBody").value||"").trim();
+  if(!title || !body) return alert("Başlık ve metin zorunlu.");
+
+  const arr=loadAnn();
+  arr.push({ title, body, at: Date.now() });
+  saveAnn(arr);
+
+  document.getElementById("aTitle").value="";
+  document.getElementById("aBody").value="";
+  addLog("admin_ann_create", `Duyuru yayınlandı: ${title}`);
+  renderAnn();
+});
+
+/* ----------------- USERS (demo) ----------------- */
+function renderUsers(){
+  const tb=document.getElementById("userTable");
+  const u = JSON.parse(localStorage.getItem("user")||"null");
+  const s = JSON.parse(localStorage.getItem("session")||"null");
+  if(!u && !s){ tb.innerHTML=`<tr><td colspan="4">Kullanıcı yok.</td></tr>`; return; }
+  const name = (u?.name || s?.name || "-");
+  const id   = (u?.id || s?.id || "-");
+  const key  = (s?.key || "-");
+  const role = localStorage.getItem("role_demo") || "user";
+  tb.innerHTML = `<tr><td>${name}</td><td>${id}</td><td>${key}</td><td>${role}</td></tr>`;
+}
+
+/* ----------------- INIT + CANLI ----------------- */
+function refreshAll(){
+  renderKeys();
+  renderOrders();
+  renderAnn();
+  renderUsers();
+}
+refreshAll();
+
+window.addEventListener("storage", (e)=>{
+  if (["admin_keys", ORD_KEY, ANN_KEY, "user", "session", "__pulse__"].includes(e.key)) refreshAll();
+});
+setInterval(refreshAll, 1000);
+</script>
+</body>
+</html>

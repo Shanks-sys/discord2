@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Loglar</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body data-page="loglar">
+<script>
+  const session = JSON.parse(localStorage.getItem("session") || "null");
+  if (!session) window.location.href = "login.html";
+</script>
+
+<div class="sidebar">
+  <div class="logo">DISCORD <span>BOOST</span></div>
+  <div class="menu">
+    <a href="dashboard.html" data-page="dashboard">🏠 Dashboard</a>
+    <a href="profil.html" data-page="profil">👤 Profil</a>
+    <a href="keydurumu.html" data-page="keydurumu">🔑 Key Durumu</a>
+    <a href="satis.html" data-page="satis">📊 Satış Bilgileri</a>
+    <a href="discordauth.html" data-page="discord">💬 Discord Bağlantısı</a>
+    <a href="settings.html" data-page="settings">⚙️ Ayarlar</a>
+    <a href="loglar.html" data-page="loglar">📁 Loglar</a>
+    <a href="yetkiler.html" data-page="yetkiler">🛡️ Yetkiler</a>
+    <a href="duyurular.html" data-page="duyurular">📢 Duyurular</a>
+    <a href="#" id="logoutLink">🚪 Çıkış</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h2>Loglar</h2>
+    <div class="small">Giriş • Çıkış • Kullanıcı adı / Şifre değişiklikleri burada görünür.</div>
+    <hr />
+
+    <table class="table">
+      <thead>
+        <tr><th>Tarih</th><th>Olay</th><th>Kullanıcı</th></tr>
+      </thead>
+      <tbody id="logBody"></tbody>
+    </table>
+
+    <div class="small" style="margin-top:10px">Canlı güncellenir.</div>
+  </div>
+</div>
+
+<script>
+  // active menu
+  const page=document.body.dataset.page;
+  document.querySelectorAll(".menu a[data-page]").forEach(a=>a.dataset.page===page && a.classList.add("active"));
+
+  // logout + log bas
+  document.getElementById("logoutLink").addEventListener("click",(e)=>{
+    e.preventDefault();
+    // logout logu
+    addLog("logout", "Çıkış yapıldı");
+    localStorage.removeItem("session");
+    location.href="login.html";
+  });
+
+  // ---- LOG SYSTEM ----
+  const LOG_KEY="audit_logs";
+  function loadLogs(){ return JSON.parse(localStorage.getItem(LOG_KEY)||"[]"); }
+
+  // log eklemek için global fonksiyon (diğer sayfalar da kullanabilsin)
+  window.addLog = function(type, message){
+    const s = JSON.parse(localStorage.getItem("session")||"null");
+    const u = JSON.parse(localStorage.getItem("user")||"null");
+    const who = (s?.name || u?.name || "-");
+    const uid = (s?.id || u?.id || "-");
+
+    const logs = loadLogs();
+    logs.push({
+      at: Date.now(),
+      type,
+      message,
+      user: who,
+      userId: uid
+    });
+
+    // çok şişmesin diye son 200 kayıt
+    const trimmed = logs.slice(-200);
+    localStorage.setItem(LOG_KEY, JSON.stringify(trimmed));
+  }
+
+  // tabloyu çiz
+  const bodyEl=document.getElementById("logBody");
+  function render(){
+    const logs = loadLogs().sort((a,b)=>b.at-a.at);
+    if(!logs.length){
+      bodyEl.innerHTML = `<tr><td colspan="3">Log yok.</td></tr>`;
+      return;
+    }
+    bodyEl.innerHTML = logs.map(l=>`
+      <tr>
+        <td>${new Date(l.at).toLocaleString("tr-TR")}</td>
+        <td>${l.message}</td>
+        <td>${l.user} <span class="small">(${l.userId})</span></td>
+      </tr>
+    `).join("");
+  }
+
+  // canlı yenile (1 sn)
+  render();
+  setInterval(render, 1000);
+
+   const LOG_KEY="audit_logs";
+  window.addLog = window.addLog || function(type, message){
+    const s = JSON.parse(localStorage.getItem("session")||"null");
+    const u = JSON.parse(localStorage.getItem("user")||"null");
+    const who = (s?.name || u?.name || "-");
+    const uid = (s?.id || u?.id || "-");
+
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY)||"[]");
+    logs.push({ at:Date.now(), type, message, user:who, userId:uid });
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(-200)));
+  };
+</script>
+</body>
+</html>

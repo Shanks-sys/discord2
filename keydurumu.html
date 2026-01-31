@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Key Durumu</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body data-page="keydurumu">
+<script>
+  const session = JSON.parse(localStorage.getItem("session") || "null");
+  if (!session) window.location.href = "login.html";
+</script>
+
+<div class="sidebar">
+  <div class="logo">DISCORD <span>BOOST</span></div>
+  <div class="menu">
+    <a href="dashboard.html" data-page="dashboard">🏠 Dashboard</a>
+    <a href="profil.html" data-page="profil">👤 Profil</a>
+    <a href="keydurumu.html" data-page="keydurumu">🔑 Key Durumu</a>
+    <a href="satis.html" data-page="satis">📊 Satış Bilgileri</a>
+    <a href="discordauth.html" data-page="discord">💬 Discord Bağlantısı</a>
+    <a href="settings.html" data-page="settings">⚙️ Ayarlar</a>
+    <a href="loglar.html" data-page="loglar">📁 Loglar</a>
+    <a href="yetkiler.html" data-page="yetkiler">🛡️ Yetkiler</a>
+    <a href="duyurular.html" data-page="duyurular">📢 Duyurular</a>
+    <a href="#" id="logoutLink">🚪 Çıkış</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h2>Key Durumu</h2>
+    <div class="small">Aktiflik / süre / kullanım bilgisi</div>
+    <hr />
+    <table class="table">
+      <thead>
+        <tr><th>Key</th><th>Tip</th><th>Durum</th><th>Bitiş</th><th>Kullanım</th></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const page = document.body.dataset.page;
+  document.querySelectorAll(".menu a[data-page]").forEach(a=>a.dataset.page===page && a.classList.add("active"));
+  document.getElementById("logoutLink").addEventListener("click",(e)=>{e.preventDefault();localStorage.removeItem("session");location.href="login.html";});
+
+  const s = JSON.parse(localStorage.getItem("session")||"null");
+  const keys = JSON.parse(localStorage.getItem("admin_keys")||"[]");
+  const myKey = (s?.key||"").toUpperCase();
+  const now = Date.now();
+
+  const k = keys.find(x => (x.key||"").toUpperCase() === myKey);
+  const tb = document.getElementById("tbody");
+
+  if(!myKey){
+    tb.innerHTML = `<tr><td colspan="5">Session içinde key yok.</td></tr>`;
+  } else if(!k){
+    tb.innerHTML = `<tr><td colspan="5">Key bulunamadı. (admin_keys içinde yok)</td></tr>`;
+  } else {
+    const expired = k.expiresAt && now > k.expiresAt;
+    const status = expired ? "SÜRESİ DOLMUŞ" : (k.active ? "AKTİF" : "PASİF");
+    const end = k.expiresAt ? new Date(k.expiresAt).toLocaleString("tr-TR") : "Süresiz";
+    const usage = (k.usedCount ?? 0) + (k.used ? " (tek kullanımlık kullanıldı)" : "");
+    tb.innerHTML = `
+      <tr>
+        <td>${k.key}</td>
+        <td>${k.type || "-"}</td>
+        <td>${status}</td>
+        <td>${end}</td>
+        <td>${usage}</td>
+      </tr>`;
+  }
+
+   const LOG_KEY="audit_logs";
+  window.addLog = window.addLog || function(type, message){
+    const s = JSON.parse(localStorage.getItem("session")||"null");
+    const u = JSON.parse(localStorage.getItem("user")||"null");
+    const who = (s?.name || u?.name || "-");
+    const uid = (s?.id || u?.id || "-");
+
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY)||"[]");
+    logs.push({ at:Date.now(), type, message, user:who, userId:uid });
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(-200)));
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Discord OAuth • Discord Boost</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{--bg:#0b0d14;--primary:#5865F2;--text:#e8e9f0;--muted:#9aa0b3}
+*{box-sizing:border-box;font-family:Inter,Segoe UI,Arial}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at top,#1b1f3a,#0b0d14 60%);color:var(--text)}
+.box{width:420px;background:#14172a;border:1px solid #24285a;border-radius:18px;padding:35px;text-align:center}
+.btn{display:block;width:100%;padding:15px;border-radius:12px;background:var(--primary);color:#fff;text-decoration:none;font-weight:700;margin-top:20px;box-shadow:0 0 30px rgba(88,101,242,.4)}
+.fake{margin-top:20px;color:var(--muted);font-size:13px}
+.terminal{margin-top:20px;background:#0b0d22;border-radius:12px;padding:15px;font-size:13px;color:#58f7c2;text-align:left}
+</style>
+</head>
+<body>
+
+<div class="box">
+  <h2>Discord ile Giriş</h2>
+  <p style="color:var(--muted)">Gerçek Discord hesabın ile doğrulama yapılır</p>
+
+  <!-- GERÇEK OAUTH URL -->
+  <!-- BACKEND BAĞLANINCA client_id ve redirect_uri aktif olur -->
+  <a class="btn" href="#" onclick="fakeDiscord()">Discord ile Giriş Yap</a>
+
+  <div class="terminal" id="term">$ oauth bekleniyor...</div>
+  <div class="fake">OAuth demo modu (backend bağlanınca gerçek olur)</div>
+</div>
+
+<script>
+function fakeDiscord(){
+  const term=document.getElementById('term')
+  term.innerHTML='$ Discord API bağlantısı kuruluyor...'
+  setTimeout(()=>term.innerHTML+='<br>$ Kullanıcı doğrulandı',700)
+  setTimeout(()=>term.innerHTML+='<br>$ Discord ID alındı',1200)
+  setTimeout(()=>{
+    // GERÇEKTE DISCORDDAN GELİR
+    const discordUser={
+      name:'discordUser#1234',
+      id:'9485729348572934',
+      avatar:'https://cdn.discordapp.com/embed/avatars/0.png'
+    }
+    localStorage.setItem('discord_user',JSON.stringify(discordUser))
+    window.location='login.html'
+  },1700)
+}
+
+ const LOG_KEY="audit_logs";
+  window.addLog = window.addLog || function(type, message){
+    const s = JSON.parse(localStorage.getItem("session")||"null");
+    const u = JSON.parse(localStorage.getItem("user")||"null");
+    const who = (s?.name || u?.name || "-");
+    const uid = (s?.id || u?.id || "-");
+
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY)||"[]");
+    logs.push({ at:Date.now(), type, message, user:who, userId:uid });
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(-200)));
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Satış Bilgileri</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body data-page="satis">
+<script>
+  const session = JSON.parse(localStorage.getItem("session") || "null");
+  if (!session) window.location.href = "login.html";
+</script>
+
+<div class="sidebar">
+  <div class="logo">DISCORD <span>BOOST</span></div>
+  <div class="menu">
+    <a href="dashboard.html" data-page="dashboard">🏠 Dashboard</a>
+    <a href="profil.html" data-page="profil">👤 Profil</a>
+    <a href="keydurumu.html" data-page="keydurumu">🔑 Key Durumu</a>
+    <a href="satis.html" data-page="satis">📊 Satış Bilgileri</a>
+    <a href="discordauth.html" data-page="discord">💬 Discord Bağlantısı</a>
+    <a href="settings.html" data-page="settings">⚙️ Ayarlar</a>
+    <a href="loglar.html" data-page="loglar">📁 Loglar</a>
+    <a href="yetkiler.html" data-page="yetkiler">🛡️ Yetkiler</a>
+    <a href="duyurular.html" data-page="duyurular">📢 Duyurular</a>
+    <a href="#" id="logoutLink">🚪 Çıkış</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="card">
+    <h2>Satış Bilgileri</h2>
+    <div class="small">Burada sadece satın aldığın ürünler görünür.</div>
+    <hr />
+
+    <table class="table">
+      <thead>
+        <tr><th>Tarih</th><th>Ürün / Paket</th><th>Tutar</th><th>Durum</th></tr>
+      </thead>
+      <tbody id="salesBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  // active menu
+  const page = document.body.dataset.page;
+  document.querySelectorAll(".menu a[data-page]").forEach(a=>a.dataset.page===page && a.classList.add("active"));
+
+  // logout
+  document.getElementById("logoutLink").addEventListener("click",(e)=>{
+    e.preventDefault(); localStorage.removeItem("session"); location.href="login.html";
+  });
+
+  const body = document.getElementById("salesBody");
+  const session = JSON.parse(localStorage.getItem("session")||"null");
+
+  // Satın almalar burada tutulacak:
+  // purchases = [{userId:"...", title:"VIP 30 Gün", price:199, at:..., status:"paid"}]
+  const purchases = JSON.parse(localStorage.getItem("purchases") || "[]");
+  const my = purchases.filter(p => (p.userId || "") === (session?.id || "")).sort((a,b)=>b.at-a.at);
+
+  if (my.length === 0) {
+    body.innerHTML = `<tr><td colspan="4">Satın alma kaydı yok.</td></tr>`;
+  } else {
+    body.innerHTML = my.map(p => `
+      <tr>
+        <td>${new Date(p.at).toLocaleString("tr-TR")}</td>
+        <td>${p.title}</td>
+        <td>${Number(p.price).toFixed(2)} ₺</td>
+        <td>${p.status || "paid"}</td>
+      </tr>
+    `).join("");
+  }
+
+ const LOG_KEY="audit_logs";
+  window.addLog = window.addLog || function(type, message){
+    const s = JSON.parse(localStorage.getItem("session")||"null");
+    const u = JSON.parse(localStorage.getItem("user")||"null");
+    const who = (s?.name || u?.name || "-");
+    const uid = (s?.id || u?.id || "-");
+
+    const logs = JSON.parse(localStorage.getItem(LOG_KEY)||"[]");
+    logs.push({ at:Date.now(), type, message, user:who, userId:uid });
+    localStorage.setItem(LOG_KEY, JSON.stringify(logs.slice(-200)));
+  };
+
+  window.addEventListener("storage",(e)=>{
+  if(e.key==="purchases" || e.key==="__pulse__") location.reload();
+});
+
+</script>
+</body>
+</html>
